@@ -112,19 +112,22 @@ AE_CLUSTERS = {
     ],
 }
 
-# Case-insensitive indication stratification filters (OpenFDA tokenizes drugindication case-insensitively)
+# Strict case-insensitive indication stratification filters (OpenFDA tokenizes drugindication case-insensitively)
 GLIOMA_IND = (
     'patient.drug.drugindication:"glioma" OR '
     'patient.drug.drugindication:"astrocytoma" OR '
     'patient.drug.drugindication:"oligodendroglioma" OR '
     'patient.drug.drugindication:"glioblastoma" OR '
-    'patient.drug.drugindication:"brain neoplasm"'
+    'patient.drug.drugindication:"oligoastrocytoma"'
 )
 AML_IND = (
-    'patient.drug.drugindication:"acute myeloid leukaemia" OR '
-    'patient.drug.drugindication:"acute myeloid leukemia" OR '
-    'patient.drug.drugindication:"acute myelomonocytic leukaemia" OR '
-    'patient.drug.drugindication:"myeloid leukaemia"'
+    '(patient.drug.drugindication:"acute myeloid" OR '
+    'patient.drug.drugindication:"acute myelogenous" OR '
+    'patient.drug.drugindication:"acute promyelocytic" OR '
+    'patient.drug.drugindication:"acute monocytic" OR '
+    'patient.drug.drugindication:"acute myelomonocytic") '
+    'AND NOT (patient.drug.drugindication:"chronic myeloid" OR '
+    'patient.drug.drugindication:"chronic myelogenous")'
 )
 CCA_IND = (
     'patient.drug.drugindication:"cholangiocarcinoma" OR '
@@ -368,8 +371,9 @@ def parse_yyyymmdd(s):
         return None
 
 
-def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int = 5):
+def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int = 5, fetcher=None):
     """Deduplicate safetyreportid records; separate report-level vs drug-entry-level indication attribution and compute median start-to-stop/receipt duration."""
+    fetch_fn = fetch_json if fetcher is None else fetcher
     ae_q = ae_expr(AE_CLUSTERS[ae_name])
     q = f"({drug_q} AND patient.drug.drugcharacterization:1) AND ({ae_q})"
     seen = {}
@@ -377,8 +381,9 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
     for page in range(max_pages):
         skip = page * 100
         url = f"{API_EVENT}?search={urllib.parse.quote(q)}&limit=100&skip={skip}"
-        d = fetch_json(url)
-        time.sleep(0.16)
+        d = fetch_fn(url)
+        if fetcher is None:
+            time.sleep(0.16)
         meta_res = d.get("meta", {}).get("results") if isinstance(d, dict) else None
         if not isinstance(meta_res, dict) or not isinstance(meta_res.get("total"), int):
             raise RuntimeError(f"Invalid OpenFDA pagination response for {url}: {str(d)[:200]}")
@@ -389,6 +394,11 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
         if not isinstance(res, list):
             raise RuntimeError(f"Invalid OpenFDA results list for {url}: {str(d)[:200]}")
         if not res:
+            if page == 0:
+                raise RuntimeError(
+                    f"Malformed OpenFDA response: meta.results.total={total_reported} > 0 "
+                    f"but page 1 returned empty results=[] for {url}"
+                )
             break
         for rec in res:
             rid = rec.get("safetyreportid")
@@ -433,8 +443,15 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
 
                 ind_blob = " | ".join(ind_texts)
                 m_blob = " | ".join(matched_ind_texts)
-                gli_keys = ("glioma", "astrocytoma", "oligodendroglioma", "glioblastoma", "brain neoplasm")
-                aml_keys = ("acute myeloid", "myeloid leukaemia", "myeloid leukemia", "acute myelomonocytic")
+                gli_keys = ("glioma", "astrocytoma", "oligodendroglioma", "glioblastoma", "oligoastrocytoma")
+                aml_keys = (
+                    "acute myeloid",
+                    "acute myelogenous",
+                    "acute promyelocytic",
+                    "acute monocytic",
+                    "acute myelomonocytic",
+                )
+                cml_excl = ("chronic myeloid", "chronic myelogenous")
                 cca_keys = ("cholangiocarcinoma", "bile duct", "biliary")
 
                 seen[rid] = {
@@ -449,14 +466,19 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
                     "country": country,
                     "glioma_entry": any(k in m_blob for k in gli_keys),
                     "glioma_report": any(k in ind_blob for k in gli_keys),
-                    "aml_entry": any(k in m_blob for k in aml_keys),
-                    "aml_report": any(k in ind_blob for k in aml_keys),
+                    "aml_entry": any(k in m_blob for k in aml_keys) and not any(k in m_blob for k in cml_excl),
+                    "aml_report": any(k in ind_blob for k in aml_keys) and not any(k in ind_blob for k in cml_excl),
                     "cca_entry": any(k in m_blob for k in cca_keys),
                     "cca_report": any(k in ind_blob for k in cca_keys),
                     "pts": sorted(pts),
                 }
         if skip + 100 >= total_reported:
             break
+
+    if total_reported > 0 and not seen:
+        raise RuntimeError(
+            f"Malformed OpenFDA pagination for {drug_name}/{ae_name}: total={total_reported} > 0 but 0 unique safetyreportids parsed"
+        )
 
     n_uniq = len(seen)
     n_exact_susp = sum(v["exact_suspect"] for v in seen.values())
@@ -521,15 +543,21 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
     }
     if drug_name == "vorasidenib" and ae_name == "Severe_Liver_Injury":
         hc = [v for v in seen.values() if "HEPATIC CYTOLYSIS" in v["pts"]]
+        without_hc = [v for v in seen.values() if "HEPATIC CYTOLYSIS" not in v["pts"]]
         non_hc_pts = set(SEVERE_LIVER_PTS) - {"HEPATIC CYTOLYSIS"}
-        excl_hc = [v for v in seen.values() if set(v["pts"]) & non_hc_pts]
+        other_qual_severe = [v for v in seen.values() if set(v["pts"]) & non_hc_pts]
+        hc_and_other = [v for v in hc if set(v["pts"]) & non_hc_pts]
         summary["hepatic_cytolysis_n"] = len(hc)
         summary["hepatic_cytolysis_countries"] = dict(Counter(v["country"] for v in hc))
-        summary["excl_hepatic_cytolysis_global_n"] = len(excl_hc)
-        summary["excl_hepatic_cytolysis_glioma_n"] = sum(v["glioma_report"] for v in excl_hc)
-        summary["excl_hepatic_cytolysis_hosp_n"] = sum(v["hosp"] for v in excl_hc)
-        summary["excl_hepatic_cytolysis_lt_n"] = sum(v["lt"] for v in excl_hc)
-        summary["excl_hepatic_cytolysis_fatal_n"] = sum(v["death"] for v in excl_hc)
+        summary["without_hepatic_cytolysis_global_n"] = len(without_hc)
+        summary["without_hepatic_cytolysis_glioma_n"] = sum(v["glioma_report"] for v in without_hc)
+        summary["hc_overlap_other_severe_n"] = len(hc_and_other)
+        summary["hc_overlap_other_severe_pts"] = [sorted(set(v["pts"]) & non_hc_pts) for v in hc_and_other]
+        summary["other_qualifying_severe_global_n"] = len(other_qual_severe)
+        summary["other_qualifying_severe_glioma_n"] = sum(v["glioma_report"] for v in other_qual_severe)
+        summary["other_qualifying_severe_hosp_n"] = sum(v["hosp"] for v in other_qual_severe)
+        summary["other_qualifying_severe_lt_n"] = sum(v["lt"] for v in other_qual_severe)
+        summary["other_qualifying_severe_fatal_n"] = sum(v["death"] for v in other_qual_severe)
 
     print(
         f"  CASE {drug_name:12s} | {ae_name:25s} | uniq={n_uniq:4d}/{total_reported:4d} (exact_susp={n_exact_susp}) | "
@@ -607,7 +635,39 @@ def fetch_fda_labels():
     return labels
 
 
+def verify_pagination_guard():
+    """Inline unit test: meta.results.total > 0 with empty page 1 results=[] MUST raise RuntimeError."""
+    def malformed_page1(_url):
+        return {"meta": {"results": {"total": 220}}, "results": []}
+
+    raised = False
+    try:
+        audit_case_level(
+            "vorasidenib",
+            'patient.drug.openfda.generic_name:"vorasidenib"',
+            "Broad_Hepatotoxicity_DILI",
+            max_pages=2,
+            fetcher=malformed_page1,
+        )
+    except RuntimeError as exc:
+        assert "empty results=[]" in str(exc), f"Unexpected RuntimeError: {exc}"
+        raised = True
+    assert raised, "Pagination guard failed to raise RuntimeError when total=220 and page 1 results=[]"
+
+    # Control: genuine zero-match response (total=0, results=[]) must succeed cleanly
+    res_zero = audit_case_level(
+        "vorasidenib",
+        'patient.drug.openfda.generic_name:"vorasidenib"',
+        "Diff_Syndrome",
+        max_pages=2,
+        fetcher=lambda _url: {"meta": {"results": {"total": 0}}, "results": []},
+    )
+    assert res_zero["api_total"] == 0 and res_zero["sampled_unique_ids"] == 0
+    print("[PASS] FAERS empty-page pagination guard unit test verified (total=220, results=[] -> RuntimeError).")
+
+
 def main():
+    verify_pagination_guard()
     all_rows = []
     # 1. Global + Glioma-Only + AML-Only + CCA-Only Disproportionality
     all_rows.extend(run_cohort("Global_FAERS", ""))

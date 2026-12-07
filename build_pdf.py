@@ -35,19 +35,20 @@ FIGURE_CAPTIONS = {
         "ivosidenib [all single-gene q > 0.05], GSE264723 MGG152 R132H glioma, GSE264632 SNU1079 R132C CCA, and GSE146503 "
         "primary R132C AML PDX [FPKM]), refuting CellGemma's +AURKA/+CENPA/+CDC20 mitotic hallucination while validating "
         "basal GFAP (+3.06**)/SOX10 (+2.24*) glial differentiation, cGAS–STING–ISG15–CXCL10 innate immunity (including "
-        "supra-IFNγ CXCL10 +6.71** in MGG152 and STING1 +3.44** in SNU1079), and compensatory solid-tumor MCL1/BCL2L1 escape."
+        "incremental shifts above IFNγ alone: CXCL10 +6.71** in MGG152 and STING1 +3.44** in SNU1079), and compensatory solid-tumor MCL1/BCL2L1 escape."
     ),
     "figures/Figure2_IDH1_Stratified_FAERS_Forest_Plot.png": (
         "Figure 2. Indication-Stratified OpenFDA FAERS Active Comparators, Disjoint Contrasts, and Stratified Real-World DDIs. "
-        "(A) Report-level suspect ROR (95% CI, log scale) stratified strictly within Glioma (N = 32,272), AML (N = 144,002), "
-        "and CCA (N = 9,546), demonstrating vorasidenib's dominance in glioma Broad DILI (34.2%, ROR 12.31), Transaminases "
-        "(25.1%, ROR 14.06), and Severe Liver Injury (16.7%, ROR 9.50; including 34/99 100%-EU/FR/CH HEPATIC CYTOLYSIS codings), "
-        "refutation of global seizure confounding (ROR 8.24 global vs. 1.39 glioma), and ivosidenib's AML/CCA QTc (ROR 5.31/15.50; "
-        "0/77 TdP) and AML Differentiation Syndrome (ROR 48.50; global all-cause death flag 31/100 [31.0%], AML report-level "
-        "28/89 [31.5%]) liabilities. (B) Exact two-sided Fisher contrasts using strictly disjoint glioma arms (vorasidenib vs. "
-        "ivosidenib DILI OR 42.36, p = 1.62e-30; vs. temozolomide OR 11.82, p = 3.64e-91; seizure OR 0.80, p = 0.365 NS), "
-        "vorasidenib + Any AED DILI (OR 2.54, p = 2.90e-05), and strictly AML-stratified ivosidenib DDIs (QTc co-drugs OR 5.25, "
-        "p = 3.35e-08; azole CYP3A4i OR 4.50, p = 1.97e-06; AZA/VEN neutropenia OR 7.23, p = 2.67e-24; DS OR 2.07, p = 0.001)."
+        "(A) Report-level suspect ROR (95% CI, log scale) stratified strictly within Glioma (N = 20,366, excluding generic brain "
+        "neoplasms), AML (N = 66,005, excluding CML), and CCA (N = 9,546), demonstrating vorasidenib's dominance in glioma Broad "
+        "DILI (50.4%, ROR 17.84), Transaminases (33.2%, ROR 16.08), and Severe Liver Injury (31.6%, ROR 15.81; 34/99 100%-EU/FR/CH "
+        "HEPATIC CYTOLYSIS codings, leaving 65 without cytolysis and 66 with ≥1 other qualifying severe-DILI PT), refutation of "
+        "global seizure confounding (ROR 8.24 global vs. 1.18 glioma), and ivosidenib's AML/CCA QTc (ROR 4.52/15.50; 0/77 TdP) and "
+        "AML Differentiation Syndrome (ROR 9.36; global all-cause death flag 31/100 [31.0%], AML report-level 27/87 [31.0%]) "
+        "liabilities. (B) Exact two-sided Fisher contrasts using strictly disjoint glioma arms (vorasidenib vs. ivosidenib DILI OR "
+        "88.10, p = 1.73e-20; vs. temozolomide OR 19.32, p = 3.10e-85; seizure OR 1.11, p = 1.000 NS), glioma vorasidenib + Any "
+        "AED DILI (OR 1.69, p = 0.052 NS), and strictly AML-stratified ivosidenib DDIs (QTc co-drugs OR 5.04, p = 9.93e-08; azole "
+        "CYP3A4i OR 4.22, p = 6.80e-06; AZA/VEN neutropenia OR 6.97, p = 2.63e-23; DS OR 2.02, p = 0.002)."
     ),
     "figures/Figure3_IDH1_3D_Homodimer_and_PROTAC_Map.png": (
         "Figure 3. 2.05–3.00 Å Mutant IDH1 Homodimer Dual-Subunit Lysine Geometry and RDKit Physicochemical Space. "
@@ -108,7 +109,7 @@ def inject_figures(html: str) -> str:
         assert n == 1, f"Expected 1 match for {pat}, got {n}"
     marker = "<h3>4.3 Limitations"
     assert marker in html, "Missing Section 4.3 marker for Figure 4 placement"
-    fig4_html = make_figure_html("figures/Figure4_IDH1_PROTAC_2D_Structures.png", 5.20)
+    fig4_html = make_figure_html("figures/Figure4_IDH1_PROTAC_2D_Structures.png", 4.85)
     html = html.replace(marker, fig4_html + "\n" + marker, 1)
     return html
 

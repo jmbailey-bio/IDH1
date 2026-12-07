@@ -140,6 +140,7 @@ CANDIDATES = [
 # Rule-based aliphatic basic-amine filter (sp3 N excluding amides, sulfonamides, aryl-bound N, imides, ureas)
 BASIC_AMINE_SMARTS = Chem.MolFromSmarts("[NX3;H2,H1,H0;!$(NC=O);!$(NS=O);!$(N[a]);!$(N=*);!$(N#*)]")
 PYROGLUTAMIDE_SMARTS = Chem.MolFromSmarts("[C;R]1(C(=O)N)[C;R](O)[CH2;R][C;R](=O)[N;R]1")
+VHL_VH032_SMARTS = Chem.MolFromSmarts("O=C(N[C;H1](C(C)(C)C)C(=O)N1C[C;H1](O)C[C;H1]1C(=O)NCc2ccc(-c3scnc3C)cc2)")
 
 
 def cns_mpo_proxy(mw, clogp, tpsa, hbd, bas_n):
@@ -260,6 +261,31 @@ def assert_stereochemistry(name: str, mol):
         assert cips.count("?") == 1, f"Expected exactly 1 racemic glutarimide stereocenter in {name}, got {centers}"
     elif "VHL" in name:
         assert "?" not in cips, f"Unexpected unassigned stereocenter in VHL PROTAC {name}: {centers}"
+        vhl_match = mol.GetSubstructMatch(VHL_VH032_SMARTS)
+        assert vhl_match, f"VH032 motif missing in VHL PROTAC {name}"
+        tleu_cip = mol.GetAtomWithIdx(vhl_match[3]).GetProp("_CIPCode")
+        hyp4_cip = mol.GetAtomWithIdx(vhl_match[12]).GetProp("_CIPCode")
+        hyp2_cip = mol.GetAtomWithIdx(vhl_match[15]).GetProp("_CIPCode")
+        assert (tleu_cip, hyp4_cip, hyp2_cip) == ("S", "R", "S"), (
+            f"VHL VH032 stereochemistry error in {name}: expected (S,R,S), got ({tleu_cip},{hyp4_cip},{hyp2_cip})"
+        )
+
+
+def verify_vhl_stereochemistry_assertion():
+    """Inline negative unit test: inverting the VH032 hydroxyproline C4-OH center MUST raise AssertionError."""
+    assert "[C@H](O)" in VHL_AMIDE, "Expected (4R)-hydroxyproline token in VHL_AMIDE"
+    inverted_vhl = VHL_AMIDE.replace("[C@H](O)", "[C@@H](O)", 1)
+    inverted_smi = f"C[C@H](C(F)(F)F)Nc1nc(nc(n1)N[C@H](C)C(F)(F)F)c2cc(OC{inverted_vhl})cc(n2)Cl"
+    inv_mol = Chem.MolFromSmiles(inverted_smi)
+    assert inv_mol is not None
+    raised = False
+    try:
+        assert_stereochemistry("IDH1-PROTAC-2-InvertedHyp (Vora-VHL)", inv_mol)
+    except AssertionError as exc:
+        assert "expected (S,R,S), got (S,S,S)" in str(exc), f"Unexpected AssertionError: {exc}"
+        raised = True
+    assert raised, "VHL stereochemistry assertion failed to reject inverted hydroxyproline (S,S,S) diastereomer"
+    print("[PASS] VHL (S,R,S) stereochemistry assertion unit test verified (inverted Hyp C4-OH -> AssertionError).")
 
 
 def load_unicode_bold_font(size: int):
@@ -298,6 +324,7 @@ def normalize_2d_coords(mol, target_bond_len: float = 1.5):
 
 
 def main():
+    verify_vhl_stereochemistry_assertion()
     sasa_exit_map = {}
     with open(BASE_DIR / "idh1_pdb_sasa_summary.csv") as f:
         for r in csv.DictReader(f):
@@ -358,17 +385,17 @@ def main():
             "warhead": wh,
             "e3_ligase": e3,
             "verified_ccd_exit_atom": verified_exit,
-            "verified_exit_sasa_dimer_pct": verified_sasa_pct,
+            "verified_exit_sasa_dimer_pct": f"{verified_sasa_pct:.1f}" if verified_sasa_pct != "" else "",
             "canonical_smiles": can,
             "formula": form,
-            "mw": mw,
-            "clogp": lp,
-            "tpsa": tp,
+            "mw": f"{mw:.2f}",
+            "clogp": f"{lp:.2f}",
+            "tpsa": f"{tp:.1f}",
             "hbd": hbd,
             "hba": hba,
             "rot_bonds": rot,
             "basic_amines": bas_n,
-            "cns_mpo_proxy": mpo,
+            "cns_mpo_proxy": f"{mpo:.2f}",
             "in_silico_physchem_tier": tier,
             "design_note": note,
         })

@@ -157,7 +157,7 @@ def dpct(coh, dr, ae, d=1):
     return f"{float(disp_lu[(coh, dr, ae)]['pct']):.{d}f}%"
 
 forest_specs = [
-    # Strictly Glioma-Only (N = 32,272)
+    # Strictly Glioma-Only (N = 20,366)
     (f"[Glioma] Vorasidenib — Broad DILI ({dpct('Glioma_Only','vorasidenib','Broad_Hepatotoxicity_DILI')})",     "Glioma_Only", "vorasidenib",  "Broad_Hepatotoxicity_DILI", "#b91c1c"),
     (f"[Glioma] Vorasidenib — Transaminases ({dpct('Glioma_Only','vorasidenib','Transaminase_Elevation')})",    "Glioma_Only", "vorasidenib",  "Transaminase_Elevation",    "#dc2626"),
     (f"[Glioma] Vorasidenib — Severe Liver ({dpct('Glioma_Only','vorasidenib','Severe_Liver_Injury')})",        "Glioma_Only", "vorasidenib",  "Severe_Liver_Injury",       "#ea580c"),
@@ -169,7 +169,7 @@ forest_specs = [
     (f"[Glioma] Vorasidenib — Seizure ({dpct('Glioma_Only','vorasidenib','Seizure_Epilepsy')})",                "Glioma_Only", "vorasidenib",  "Seizure_Epilepsy",          "#1d4ed8"),
     (f"[Glioma] Ivosidenib — Seizure ({dpct('Glioma_Only','ivosidenib','Seizure_Epilepsy')})",                  "Glioma_Only", "ivosidenib",   "Seizure_Epilepsy",          "#0f766e"),
     (f"[Glioma] Temozolomide — Seizure ({dpct('Glioma_Only','temozolomide','Seizure_Epilepsy')})",              "Glioma_Only", "temozolomide", "Seizure_Epilepsy",          "#64748b"),
-    # AML-Only (N = 144,002) & CCA-Only (N = 9,546)
+    # AML-Only (N = 66,005) & CCA-Only (N = 9,546)
     (f"[AML] Ivosidenib — Diff. Syndrome ({dpct('AML_Only','ivosidenib','Diff_Syndrome')})",                    "AML_Only",    "ivosidenib",   "Diff_Syndrome",             "#7c3aed"),
     (f"[AML] Enasidenib — Diff. Syndrome ({dpct('AML_Only','enasidenib','Diff_Syndrome')})",                    "AML_Only",    "enasidenib",   "Diff_Syndrome",             "#9333ea"),
     (f"[AML] Olutasidenib — Diff. Syndrome ({dpct('AML_Only','olutasidenib','Diff_Syndrome')})",                "AML_Only",    "olutasidenib", "Diff_Syndrome",             "#a855f7"),
@@ -188,14 +188,17 @@ for yi, (lbl, coh, dr, ae, col) in zip(ya, forest_specs):
     ror, lo, hi = float(rec["ror_or_or"]), float(rec["ci_lo"]), float(rec["ci_hi"])
     ax1.plot([lo, hi], [yi, yi], color=col, lw=2.0)
     ax1.scatter([ror], [yi], color=col, s=36, zorder=3)
-    ax1.text(72, yi, f"{ror:.2f} ({lo:.2f}–{hi:.2f})", va="center", fontsize=6.6, color="#0f172a")
+    ax1.text(46, yi, f"{ror:.2f} ({lo:.2f}–{hi:.2f})", va="center", fontsize=6.6, color="#0f172a")
 
+n_gli = int(disp_lu[("Glioma_Only", "vorasidenib", "Broad_Hepatotoxicity_DILI")]["n_cohort_or_comp_n"])
+n_aml = int(disp_lu[("AML_Only", "ivosidenib", "QTc_TdP")]["n_cohort_or_comp_n"])
+n_cca = int(disp_lu[("CCA_Only", "ivosidenib", "QTc_TdP")]["n_cohort_or_comp_n"])
 ax1.set_xscale("log")
-ax1.set_xlim(0.10, 950)
+ax1.set_xlim(0.02, 560)
 ax1.set_yticks(ya)
 ax1.set_yticklabels([x[0] for x in forest_specs], fontsize=6.9)
 ax1.set_xlabel("Indication-Stratified Reporting Odds Ratio (ROR, 95% CI, log scale)")
-ax1.set_title("A. Stratified FAERS Comparators (Glioma N=32k | AML N=144k | CCA N=9.5k)")
+ax1.set_title(f"A. Stratified FAERS Comparators (Glioma N={n_gli:,} | AML N={n_aml:,} | CCA N={n_cca:,})")
 
 # Panel B: Exact Two-Sided Fisher DDIs & Strictly Disjoint Head-to-Head Intra-Class Contrasts
 ddi_specs = [
@@ -234,10 +237,11 @@ for yi, (lbl, coh, k1, k2, ae, is_exp, col) in zip(yb, ddi_specs):
 
 ax2.set_yticks(yb)
 ax2.set_yticklabels([x[0] for x in ddi_specs], fontsize=6.7)
-ax2.set_xlim(0, 122)
+ax2.set_xlim(0, 136)
 ax2.set_xticks([0, 20, 40, 60, 80, 100])
 ax2.spines["bottom"].set_bounds(0, 100)
-ax2.set_xlabel("Event Reporting Share Among Exposed Reports (%) [AML Diff Syn No-AZA/VEN ref: 6.4%]")
+ds_ref_pct = float(ddi_lu[("AML_AnyRole", "Ivosidenib+AZA/VEN", "Ivosidenib_No_AZA/VEN", "Diff_Syndrome")]["comp_pct"])
+ax2.set_xlabel(f"Event Reporting Share Among Exposed Reports (%) [AML Diff Syn No-AZA/VEN ref: {ds_ref_pct:.1f}%]")
 ax2.set_title("B. Exact Two-Sided Fisher Stratified DDIs & Disjoint Contrasts")
 for sep in (12.5, 10.5, 8.5, 6.5, 4.5, 2.5, 0.5):
     ax2.axhline(sep, color="#e2e8f0", ls=":", lw=0.9)
