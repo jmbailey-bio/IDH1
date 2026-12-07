@@ -2,7 +2,7 @@
 
 Reproducible multi-modal translational oncology audit uniting foundation perturbation model auditing (`CellGemma`), three-lineage Broad DepMap CRISPR essentiality (`N = 1,208`), four human *IDH1*-mutant bulk RNA-seq cohorts (`N = 80`: `GSE232312`, `GSE264723`, `GSE264632`, `GSE146503`), globally and strictly indication-stratified OpenFDA FAERS pharmacovigilance (`N = 21.05M` global; `20,366` strict glioma; `66,005` strict AML; `9,546` CCA) with mutually exclusive (disjoint) active comparators, strictly indication-stratified exact two-sided Fisher DDIs, and full untruncated 2025–2026 FDA labels (`VORANIGO`, `TIBSOVO`, `REZLIDHIA`), nine `2.05–3.00 Å` human mutant-IDH1 intact biological homodimer crystal SASA/partner-chain ablation and exit-vector clearance analyses (`6VEI`, `6ADG`, `8T7O`, `6U4J`, `7PJN`, `36UJ`, `6B0Z`, `8T7N`, `6IO0`), and offline-reproducible RDKit + RCSB CCD exit-atom and CIP stereochemical validation of six mutant-IDH1 PROTACs.
 
-**Author:** Jacob M. Bailey (`Independent Researcher`) — [jacob.michael.bailey@gmail.com](mailto:jacob.michael.bailey@gmail.com) | ORCID: [0009-0000-6433-5772](https://orcid.org/0009-0000-6433-5772)
+**Author:** Jacob M. Bailey (`Independent Researcher`) — [jacob.michael.bailey@gmail.com](mailto:jacob.michael.bailey@gmail.com) | ORCID: [0009-0000-6433-5772](https://orcid.org/0009-0000-6433-5772) | **Zenodo DOI:** [10.5281/zenodo.24914088](https://doi.org/10.5281/zenodo.24914088)
 
 ## Key Findings
 

@@ -3,7 +3,7 @@
 **Author:** Jacob M. Bailey¹\*  
 **Affiliation:** ¹Independent Researcher  
 **Correspondence:** [jacob.michael.bailey@gmail.com](mailto:jacob.michael.bailey@gmail.com) | **ORCID:** [0009-0000-6433-5772](https://orcid.org/0009-0000-6433-5772)  
-**Code & Data Repository:** [https://github.com/jmbailey-bio/IDH1](https://github.com/jmbailey-bio/IDH1)  
+**Preprint DOI:** [10.5281/zenodo.24914088](https://doi.org/10.5281/zenodo.24914088) | **Code & Data Repository:** [https://github.com/jmbailey-bio/IDH1](https://github.com/jmbailey-bio/IDH1)  
 **Manuscript Type:** Original Research / Translational Pharmacovigilance & Structure-Guided Degrader Preprint | **Date:** December 6, 2026  
 **Keywords:** *IDH1*, R132H, R132C, S280F, Grade 2 glioma, acute myeloid leukemia, cholangiocarcinoma, vorasidenib (Voranigo), ivosidenib (Tibsovo), olutasidenib (Rezlidhia), safusidenib, LY3410738, OpenFDA FAERS, hepatotoxicity, QTc prolongation, PROTAC, CellGemma
 
