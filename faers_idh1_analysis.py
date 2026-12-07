@@ -394,10 +394,10 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
         if not isinstance(res, list):
             raise RuntimeError(f"Invalid OpenFDA results list for {url}: {str(d)[:200]}")
         if not res:
-            if page == 0:
+            if skip < min(total_reported, max_pages * 100):
                 raise RuntimeError(
-                    f"Malformed OpenFDA response: meta.results.total={total_reported} > 0 "
-                    f"but page 1 returned empty results=[] for {url}"
+                    f"Malformed OpenFDA response: meta.results.total={total_reported} > skip={skip} "
+                    f"but page {page + 1} returned empty results=[] for {url}"
                 )
             break
         for rec in res:

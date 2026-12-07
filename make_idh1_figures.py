@@ -202,8 +202,9 @@ ax1.set_title(f"A. Stratified FAERS Comparators (Glioma N={n_gli:,} | AML N={n_a
 
 # Panel B: Exact Two-Sided Fisher DDIs & Strictly Disjoint Head-to-Head Intra-Class Contrasts
 ddi_specs = [
-    ("Glioma DILI: Vorasidenib (disj.)",  "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Ivosidenib_Glioma",         "Broad_Hepatotoxicity_DILI", True,  "#b91c1c"),
+    ("Glioma DILI: Vora (vs Ivo disj.)",  "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Ivosidenib_Glioma",         "Broad_Hepatotoxicity_DILI", True,  "#b91c1c"),
     ("Glioma DILI: Ivosidenib (ref)",     "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Ivosidenib_Glioma",         "Broad_Hepatotoxicity_DILI", False, "#94a3b8"),
+    ("Glioma DILI: Vora (vs TMZ disj.)",  "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Temozolomide_Glioma",       "Broad_Hepatotoxicity_DILI", True,  "#991b1b"),
     ("Glioma DILI: Temozolomide (ref)",   "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Temozolomide_Glioma",       "Broad_Hepatotoxicity_DILI", False, "#cbd5e1"),
     ("Glioma DILI: Vora + Any AED",       "Glioma_AnyRole",    "Vorasidenib+Any_AED",      "Vorasidenib_No_AED",        "Broad_Hepatotoxicity_DILI", True,  "#ea580c"),
     ("Glioma DILI: Vora No AED",          "Glioma_AnyRole",    "Vorasidenib+Any_AED",      "Vorasidenib_No_AED",        "Broad_Hepatotoxicity_DILI", False, "#94a3b8"),
@@ -243,7 +244,7 @@ ax2.spines["bottom"].set_bounds(0, 100)
 ds_ref_pct = float(ddi_lu[("AML_AnyRole", "Ivosidenib+AZA/VEN", "Ivosidenib_No_AZA/VEN", "Diff_Syndrome")]["comp_pct"])
 ax2.set_xlabel(f"Event Reporting Share Among Exposed Reports (%) [AML Diff Syn No-AZA/VEN ref: {ds_ref_pct:.1f}%]")
 ax2.set_title("B. Exact Two-Sided Fisher Stratified DDIs & Disjoint Contrasts")
-for sep in (12.5, 10.5, 8.5, 6.5, 4.5, 2.5, 0.5):
+for sep in (14.5, 12.5, 10.5, 8.5, 6.5, 4.5, 2.5, 0.5):
     ax2.axhline(sep, color="#e2e8f0", ls=":", lw=0.9)
 ax2.axhline(6.5, color="#64748b", ls="--", lw=1.0)
 
