@@ -52,7 +52,7 @@ cca_p = [float(dep_map[g]["biliary_cca_dep_pct"]) for g in dep_order]
 
 ax1.barh(y + h, cns_p, height=h, color="#1d4ed8", label="CNS / Diffuse Glioma (N = 71)")
 ax1.barh(y,     aml_p, height=h, color="#dc2626", label="Myeloid / AML (N = 32)")
-ax1.barh(y - h, cca_p, height=h, color="#0f766e", label="Biliary / CCA (N = 35)")
+ax1.barh(y - h, cca_p, height=h, color="#0f766e", label="Biliary Tract (N = 35)")
 
 ax1.set_yticks(y)
 ax1.set_yticklabels(dep_order, fontweight="bold", fontsize=8.0)
@@ -68,9 +68,10 @@ for yi, g, cp, ap, bp in zip(y, dep_order, cns_p, aml_p, cca_p):
     mx = max(cp, ap, bp)
     if g in ("IDH1", "IDH2", "TET2", "DNMT3A"):
         med = float(dep_map[g]["cns_glioma_median"])
-        ax1.text(2.0, yi, f"0.0% all 3 lineages (CNS med {med:+.2f})", va="center", fontsize=6.3, color="#475569", style="italic")
+        med_str = "0.00" if abs(med) < 0.005 else f"{med:+.2f}"
+        ax1.text(2.0, yi, f"0.0% all 3 lineages (CNS med {med_str})", va="center", fontsize=6.3, color="#475569", style="italic")
     elif g == "BCL2":
-        ax1.text(ap + 2.0, yi, "AML 28.1% vs 0% CNS/CCA", va="center", fontsize=6.4, fontweight="bold", color="#b91c1c")
+        ax1.text(ap + 2.0, yi, "AML 28.1% vs 0% CNS/Biliary", va="center", fontsize=6.4, fontweight="bold", color="#b91c1c")
     elif g == "NAMPT":
         ax1.text(ap + 2.0, yi, "93.8% AML", va="center", fontsize=6.4, fontweight="bold", color="#b91c1c")
     elif g in ("GPX4", "BCL2L1", "MCL1", "CDK6"):
@@ -84,7 +85,7 @@ hm_genes = [
     "CGAS", "STING1", "ISG15", "STAT1", "CXCL10",
 ]
 hm_specs = [
-    ("GSE232312_Glioma_Biopsy", "Vorasidenib_vs_Ivosidenib", "Biopsy*\nVora/Ivo\n(n=41)"),
+    ("GSE232312_Glioma_Biopsy", "Vorasidenib_vs_Ivosidenib", "Biopsy†\nVora/Ivo\n(n=41)"),
     ("GSE264723_MGG152_Glioma", "AG120_Ivosidenib_vs_DMSO",  "MGG152\nAG-120\n(n=6)"),
     ("GSE264723_MGG152_Glioma", "AG120+IFNg_vs_DMSO",        "MGG152\nAG+IFNγ\n(n=6)"),
     ("GSE264632_SNU1079_CCA",   "AG120_Ivosidenib_vs_DMSO",  "SNU1079\nAG-120\n(n=6)"),
@@ -113,8 +114,9 @@ for i in range(hm_data.shape[0]):
         q = hm_q[i, j]
         star = "***" if q < 0.001 else ("**" if q < 0.01 else ("*" if q < 0.05 else ""))
         tc = "white" if abs(v) > 1.35 else "#0f172a"
+        v_str = "0.00" if abs(v) < 0.005 else f"{v:+.2f}"
         ax2.text(
-            j, i, f"{v:+.2f}{star}", ha="center", va="center",
+            j, i, f"{v_str}{star}", ha="center", va="center",
             fontsize=6.1, color=tc, fontweight="bold" if (star or abs(v) >= 0.6) else "normal",
         )
 
@@ -125,7 +127,7 @@ for hy in (6.5, 11.5, 15.5):
     ax2.axhline(hy, color="#0f172a", lw=1.0, ls=":")
 
 cbar = fig.colorbar(im, ax=ax2, fraction=0.034, pad=0.02)
-cbar.set_label("Log2FC (* q<0.05, ** q<0.01, *** q<0.001; *Biopsy active-vs-active)", fontsize=6.9)
+cbar.set_label("Log2FC (* q<0.05, ** q<0.01, *** q<0.001; †Biopsy active-vs-active)", fontsize=6.9)
 
 plt.tight_layout()
 fig1_p = FIG_DIR / "Figure1_IDH1_DepMap_and_GEO_Audit.png"
@@ -168,7 +170,7 @@ forest_specs = [
     (f"[Glioma] Ivosidenib — Seizure ({dpct('Glioma_Only','ivosidenib','Seizure_Epilepsy')})",                  "Glioma_Only", "ivosidenib",   "Seizure_Epilepsy",          "#0f766e"),
     (f"[Glioma] Temozolomide — Seizure ({dpct('Glioma_Only','temozolomide','Seizure_Epilepsy')})",              "Glioma_Only", "temozolomide", "Seizure_Epilepsy",          "#64748b"),
     # AML-Only (N = 144,002) & CCA-Only (N = 9,546)
-    (f"[AML] Ivosidenib — Diff. Syndrome ({dpct('AML_Only','ivosidenib','Diff_Syndrome')}, 31% fatal)",         "AML_Only",    "ivosidenib",   "Diff_Syndrome",             "#7c3aed"),
+    (f"[AML] Ivosidenib — Diff. Syndrome ({dpct('AML_Only','ivosidenib','Diff_Syndrome')})",                    "AML_Only",    "ivosidenib",   "Diff_Syndrome",             "#7c3aed"),
     (f"[AML] Enasidenib — Diff. Syndrome ({dpct('AML_Only','enasidenib','Diff_Syndrome')})",                    "AML_Only",    "enasidenib",   "Diff_Syndrome",             "#9333ea"),
     (f"[AML] Olutasidenib — Diff. Syndrome ({dpct('AML_Only','olutasidenib','Diff_Syndrome')})",                "AML_Only",    "olutasidenib", "Diff_Syndrome",             "#a855f7"),
     (f"[AML] Ivosidenib — QTc / TdP ({dpct('AML_Only','ivosidenib','QTc_TdP')})",                               "AML_Only",    "ivosidenib",   "QTc_TdP",                   "#be123c"),
@@ -195,9 +197,9 @@ ax1.set_yticklabels([x[0] for x in forest_specs], fontsize=6.9)
 ax1.set_xlabel("Indication-Stratified Reporting Odds Ratio (ROR, 95% CI, log scale)")
 ax1.set_title("A. Stratified FAERS Comparators (Glioma N=32k | AML N=144k | CCA N=9.5k)")
 
-# Panel B: Exact Two-Sided Fisher DDIs & Head-to-Head Intra-Class Contrasts
+# Panel B: Exact Two-Sided Fisher DDIs & Strictly Disjoint Head-to-Head Intra-Class Contrasts
 ddi_specs = [
-    ("Glioma DILI: Vorasidenib",          "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Ivosidenib_Glioma",         "Broad_Hepatotoxicity_DILI", True,  "#b91c1c"),
+    ("Glioma DILI: Vorasidenib (disj.)",  "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Ivosidenib_Glioma",         "Broad_Hepatotoxicity_DILI", True,  "#b91c1c"),
     ("Glioma DILI: Ivosidenib (ref)",     "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Ivosidenib_Glioma",         "Broad_Hepatotoxicity_DILI", False, "#94a3b8"),
     ("Glioma DILI: Temozolomide (ref)",   "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Temozolomide_Glioma",       "Broad_Hepatotoxicity_DILI", False, "#cbd5e1"),
     ("Glioma DILI: Vora + Any AED",       "Glioma_AnyRole",    "Vorasidenib+Any_AED",      "Vorasidenib_No_AED",        "Broad_Hepatotoxicity_DILI", True,  "#ea580c"),
@@ -208,11 +210,11 @@ ddi_specs = [
     ("Glioma Seizure: Ivosidenib",        "HeadToHead_Glioma", "Vorasidenib_Glioma",       "Ivosidenib_Glioma",         "Seizure_Epilepsy",          False, "#94a3b8"),
     ("AML QTc/TdP: Ivo + QTc CoDrug",     "AML_AnyRole",       "Ivosidenib+QTc_CoDrug",    "Ivosidenib_No_QTc_CoDrug",  "QTc_TdP",                   True,  "#be123c"),
     ("AML QTc/TdP: Ivo No QTc CoDrug",    "AML_AnyRole",       "Ivosidenib+QTc_CoDrug",    "Ivosidenib_No_QTc_CoDrug",  "QTc_TdP",                   False, "#94a3b8"),
-    ("Global QTc/TdP: Ivo + Azole 3A4i",  "RealWorld_AnyRole", "Ivosidenib+Azole_CYP3A4i", "Ivosidenib_No_Azole",       "QTc_TdP",                   True,  "#e11d48"),
-    ("Global QTc/TdP: Ivo No Azole",      "RealWorld_AnyRole", "Ivosidenib+Azole_CYP3A4i", "Ivosidenib_No_Azole",       "QTc_TdP",                   False, "#94a3b8"),
-    ("Global Neutropenia: Ivo + AZA/VEN", "RealWorld_AnyRole", "Ivosidenib+AZA/VEN",       "Ivosidenib_No_AZA/VEN",     "Neutropenia_FN",            True,  "#7c3aed"),
-    ("Global Neutropenia: Ivo No AZA/VEN","RealWorld_AnyRole", "Ivosidenib+AZA/VEN",       "Ivosidenib_No_AZA/VEN",     "Neutropenia_FN",            False, "#94a3b8"),
-    ("Global Diff Syn: Ivo + AZA/VEN",    "RealWorld_AnyRole", "Ivosidenib+AZA/VEN",       "Ivosidenib_No_AZA/VEN",     "Diff_Syndrome",             True,  "#0f766e"),
+    ("AML QTc/TdP: Ivo + Azole 3A4i",     "AML_AnyRole",       "Ivosidenib+Azole_CYP3A4i", "Ivosidenib_No_Azole",       "QTc_TdP",                   True,  "#e11d48"),
+    ("AML QTc/TdP: Ivo No Azole",         "AML_AnyRole",       "Ivosidenib+Azole_CYP3A4i", "Ivosidenib_No_Azole",       "QTc_TdP",                   False, "#94a3b8"),
+    ("AML Neutropenia: Ivo + AZA/VEN",    "AML_AnyRole",       "Ivosidenib+AZA/VEN",       "Ivosidenib_No_AZA/VEN",     "Neutropenia_FN",            True,  "#7c3aed"),
+    ("AML Neutropenia: Ivo No AZA/VEN",   "AML_AnyRole",       "Ivosidenib+AZA/VEN",       "Ivosidenib_No_AZA/VEN",     "Neutropenia_FN",            False, "#94a3b8"),
+    ("AML Diff Syn: Ivo + AZA/VEN",       "AML_AnyRole",       "Ivosidenib+AZA/VEN",       "Ivosidenib_No_AZA/VEN",     "Diff_Syndrome",             True,  "#0f766e"),
 ]
 
 yb = np.arange(len(ddi_specs))[::-1]
@@ -223,20 +225,20 @@ for yi, (lbl, coh, k1, k2, ae, is_exp, col) in zip(yb, ddi_specs):
     if is_exp:
         orr = float(rec["ror_or_or"])
         pv = float(rec["fisher_p"])
-        pstr = f"p={pv:.1e}" if pv < 0.001 else (f"p={pv:.3f}, NS" if pv >= 0.05 else f"p={pv:.3f}")
+        pstr = f"p={pv:.2e}" if pv < 0.001 else (f"p={pv:.3f}, NS" if pv >= 0.05 else f"p={pv:.3f}")
         a_n = f"{int(rec['a'])}/{int(rec['n_drug'])}"
-        ax2.text(pct + 1.0, yi, f"{pct:.1f}% ({a_n}; OR {orr:.2f}, {pstr})", va="center", fontsize=6.0, fontweight="bold", color="#0f172a")
+        ax2.text(pct + 1.0, yi, f"{pct:.1f}% ({a_n}; OR {orr:.2f}, {pstr})", va="center", fontsize=5.9, fontweight="bold", color="#0f172a")
     else:
         a_n = f"{int(rec['n_ae_or_comp_a'])}/{int(rec['n_cohort_or_comp_n'])}"
-        ax2.text(pct + 1.0, yi, f"{pct:.1f}% ({a_n})", va="center", fontsize=6.0, color="#475569")
+        ax2.text(pct + 1.0, yi, f"{pct:.1f}% ({a_n})", va="center", fontsize=5.9, color="#475569")
 
 ax2.set_yticks(yb)
-ax2.set_yticklabels([x[0] for x in ddi_specs], fontsize=6.8)
-ax2.set_xlim(0, 114)
+ax2.set_yticklabels([x[0] for x in ddi_specs], fontsize=6.7)
+ax2.set_xlim(0, 122)
 ax2.set_xticks([0, 20, 40, 60, 80, 100])
 ax2.spines["bottom"].set_bounds(0, 100)
-ax2.set_xlabel("Event Reporting Share Among Exposed Reports (%) [Diff Syn No-AZA/VEN ref: 2.8%]")
-ax2.set_title("B. Exact Two-Sided Fisher Real-World DDIs & Intra-Class Contrasts")
+ax2.set_xlabel("Event Reporting Share Among Exposed Reports (%) [AML Diff Syn No-AZA/VEN ref: 6.4%]")
+ax2.set_title("B. Exact Two-Sided Fisher Stratified DDIs & Disjoint Contrasts")
 for sep in (12.5, 10.5, 8.5, 6.5, 4.5, 2.5, 0.5):
     ax2.axhline(sep, color="#e2e8f0", ls=":", lw=0.9)
 ax2.axhline(6.5, color="#64748b", ls="--", lw=1.0)
@@ -291,23 +293,24 @@ ann_specs = [
     (ol_prim, 203, "A:K203",       "#0f766e", (6, -9)),
     (ol_prim, 115, "A:K115",       "#0f766e", (-34, -12)),
     (ol_part, 260, "6U4J B:K260",  "#b91c1c", (-52, 4)),
-    (ol_part,  81, "B:K81",        "#b91c1c", (6, -3)),
+    (ol_part,  81, "B:K81",        "#b91c1c", (12, -10)),
     ([x for x in iv_all if x["chain"] == "A"], 212, "8T7O A:K212", "#1e3a8a", (5, -11)),
     ([x for x in iv_all if x["chain"] == "A"], 260, "8T7O A:K260", "#1e3a8a", (5, 5)),
     ([x for x in iv_all if x["chain"] == "B"], 260, "8T7O B:K260", "#1e3a8a", (-52, 6)),
-    ([x for x in ly_all if x["chain"] == "B"],  81, "36UJ B:K81",  "#6d28d9", (-24, 8)),
+    ([x for x in ly_all if x["chain"] == "B"],  81, "36UJ B:K81",  "#6d28d9", (-54, 7)),
 ]
 for lst, rnum, txt, col, ofs in ann_specs:
     hit = [x for x in lst if x["res_num"] == rnum]
     if hit:
         h0 = hit[0]
+        ap = dict(arrowstyle="-", color=col, lw=0.6, shrinkA=0, shrinkB=2) if txt in ("B:K81", "36UJ B:K81") else None
         ax1.annotate(txt, (h0["dist_A"], h0["sc_sasa_A2"]), xytext=ofs, textcoords="offset points",
-                     fontsize=6.4, fontweight="bold", color=col)
+                     fontsize=6.4, fontweight="bold", color=col, arrowprops=ap)
 
 ax1.text(
-    10.4, 152,
-    "Note: 6VEI Vorasidenib C13 = 0.0% intact dimer SASA\n(vs 89.4% monomer ablation → sterically entombed)",
-    fontsize=6.2, color="#991b1b", bbox=dict(boxstyle="round,pad=0.3", fc="#fef2f2", ec="#fca5a5", lw=0.8),
+    10.4, 148,
+    "Note: 6VEI Vorasidenib C13 = 0.0% intact dimer SASA\n(vs 89.4% monomer ablation → entombed); 6U4J C3\nfaces 2.51–2.78 Å A:ASP279 clash (6B0Z/7PJN/8T7O cleaner)",
+    fontsize=5.9, color="#991b1b", bbox=dict(boxstyle="round,pad=0.3", fc="#fef2f2", ec="#fca5a5", lw=0.8),
 )
 
 ax1.set_xlim(9.5, 31.2)
@@ -323,12 +326,12 @@ ax2.fill_between([165, 225], 1.5, 4.3, color="#dcfce7", alpha=0.48, label="Low-c
 
 style_map = {
     "Vorasidenib (Ref, 6VEI)":    ("Vorasidenib\n(6VEI, BBB SOC)",        "#b91c1c", "D", (8, -6)),
-    "Olutasidenib (Ref, 6U4J)":   ("Olutasidenib\n(6U4J, MPO 5.02)",      "#0f766e", "D", (8, -12)),
+    "Olutasidenib (Ref, 6U4J)":   ("Olutasidenib\n(6U4J, MPO* 5.02)",     "#0f766e", "D", (8, -12)),
     "Ivosidenib (Ref, 8T7O)":     ("Ivosidenib\n(8T7O, C18 96%)",         "#1d4ed8", "D", (-14, 11)),
     "Safusidenib (Ref, 7PJN)":    ("Safusidenib\n(7PJN, S280F)",         "#d97706", "D", (8, -8)),
     "IDH1-PROTAC-1 (Vora-CRBN)":  ("PROTAC-1\n(Vora-CRBN, 0% dimer)",     "#991b1b", "x", (-82, -26)),
     "IDH1-PROTAC-2 (Vora-VHL)":   ("PROTAC-2\n(Vora-VHL, 0% dimer)",      "#991b1b", "x", (-82, 8)),
-    "IDH1-PROTAC-3 (Oluta-CRBN)": ("PROTAC-3 (Lead)\n(Oluta-CRBN, 737 Da)", "#047857", "o", (-62, -28)),
+    "IDH1-PROTAC-3 (Oluta-CRBN)": ("PROTAC-3 (Compact)\n(Oluta-CRBN, 737 Da)", "#047857", "o", (-68, -28)),
     "IDH1-PROTAC-4 (Oluta-VHL)":  ("PROTAC-4\n(Oluta-VHL, 839 Da)",       "#0f766e", "s", (-82, -16)),
     "IDH1-PROTAC-5 (Ivo-CRBN)":   ("PROTAC-5\n(Ivo-CRBN, 967 Da)",        "#1d4ed8", "o", (-46, 12)),
     "IDH1-PROTAC-6 (Ivo-VHL)":    ("PROTAC-6\n(Ivo-VHL, 1070 Da)",        "#1e3a8a", "s", (-58, 12)),

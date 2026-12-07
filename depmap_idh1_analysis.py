@@ -134,11 +134,12 @@ def main():
     print(f"Myeloid/AML lines:      {len(myeloid_lines)} (IDH1 < -0.5: {sum(idh1[c] < -0.5 for c in myeloid_lines)})")
     print(f"Biliary/CCA lines:      {len(biliary_lines)} (IDH1 < -0.5: {sum(idh1[c] < -0.5 for c in biliary_lines)})")
 
-    # Show distinct tissueNames for CNS, Myeloid, Biliary
+    # Show distinct tissueNames and disease histologies for CNS, Myeloid, Biliary
+    from collections import Counter
     print("\nTissues matched:")
-    print("  CNS:", sorted({cell_meta[c][1] for c in cns_lines}))
-    print("  Myeloid:", sorted({cell_meta[c][1] for c in myeloid_lines}))
-    print("  Biliary:", sorted({cell_meta[c][1] for c in biliary_lines}))
+    print("  CNS:", sorted({cell_meta[c][1] for c in cns_lines}), Counter(cell_meta[c][2] for c in cns_lines))
+    print("  Myeloid:", sorted({cell_meta[c][1] for c in myeloid_lines}), Counter(cell_meta[c][2] for c in myeloid_lines))
+    print("  Biliary:", sorted({cell_meta[c][1] for c in biliary_lines}), Counter(cell_meta[c][2] for c in biliary_lines))
 
     # Show most negative IDH1 lines pan-cancer & known IDH1-mutant cell lines if present
     print("\nTop 12 lowest IDH1 geneEffect lines pan-cancer:")

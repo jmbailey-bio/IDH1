@@ -133,7 +133,7 @@ STRUCTURES = [
     ("8T7O", 2.05, "X-ray", "2024-08-28", "IDH1 R132H + Ivosidenib/AG-120 (IV3)",
      "Dimer-Bridging (1:2)", "IV3", "B", "A", "A", "502", "C18", "Pyroglutamide Cbeta (C18; open portal)"),
     ("6U4J", 2.11, "X-ray", "2020-03-04", "IDH1 R132H + Olutasidenib/FT-2102 (PWV)",
-     "Intrasubunit Allosteric (2:2)", "PWV", "A", "B", "A", "503", "C3", "6-Chloroquinolin-2-one C8 (C3)"),
+     "Intrasubunit Allosteric (2:2)", "PWV", "A", "B", "A", "503", "C3", "6-Chloroquinolin-2-one C8 (C3; A:ASP279 vector clash)"),
     ("7PJN", 2.45, "X-ray", "2022-07-13", "IDH1 R132C/S280F + Safusidenib/DS-1001b (7SU)",
      "Intrasubunit S280F-Active (2:2)", "7SU", "B", "C", "B", "601", "C21", "2,4,6-Trichlorophenyl C5 (C21)"),
     ("36UJ", 2.44, "X-ray", "2026-07-22", "IDH1 R132H + Covalent LY3410738 (A1DLL)",
@@ -157,6 +157,49 @@ KEY_RES = [
     (279, "D279"),
     (280, "S280_F280"),
 ]
+
+
+def vec_norm(v):
+    n = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+    return (v[0] / n, v[1] / n, v[2] / n) if n > 1e-9 else (0.0, 0.0, 0.0)
+
+
+def vec_cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def exit_vector_clearance(ex_xyz, lig, prot):
+    """Evaluate steric clearance (nearest protein heavy atom at 1.52 A and 2.80 A) along the idealized outward exit bond vector(s)."""
+    nbrs = [xyz for anm, _, xyz in lig if xyz != ex_xyz and dist(ex_xyz, xyz) < 1.72]
+    dirs = []
+    if len(nbrs) == 2:
+        u1 = vec_norm((nbrs[0][0] - ex_xyz[0], nbrs[0][1] - ex_xyz[1], nbrs[0][2] - ex_xyz[2]))
+        u2 = vec_norm((nbrs[1][0] - ex_xyz[0], nbrs[1][1] - ex_xyz[1], nbrs[1][2] - ex_xyz[2]))
+        bis = vec_norm((-u1[0] - u2[0], -u1[1] - u2[1], -u1[2] - u2[2]))
+        dot = max(-1.0, min(1.0, u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2]))
+        ang = math.degrees(math.acos(dot))
+        if ang < 114.0:
+            perp = vec_norm(vec_cross(u1, u2))
+            c54, s54 = math.cos(math.radians(54.735)), math.sin(math.radians(54.735))
+            dirs = [
+                vec_norm((c54 * bis[0] + s54 * perp[0], c54 * bis[1] + s54 * perp[1], c54 * bis[2] + s54 * perp[2])),
+                vec_norm((c54 * bis[0] - s54 * perp[0], c54 * bis[1] - s54 * perp[1], c54 * bis[2] - s54 * perp[2])),
+            ]
+        else:
+            dirs = [bis]
+    elif len(nbrs) == 1:
+        dirs = [vec_norm((ex_xyz[0] - nbrs[0][0], ex_xyz[1] - nbrs[0][1], ex_xyz[2] - nbrs[0][2]))]
+    if not dirs:
+        return "", "", ""
+    best = None
+    for u in dirs:
+        p15 = (ex_xyz[0] + 1.52 * u[0], ex_xyz[1] + 1.52 * u[1], ex_xyz[2] + 1.52 * u[2])
+        p28 = (ex_xyz[0] + 2.80 * u[0], ex_xyz[1] + 2.80 * u[1], ex_xyz[2] + 2.80 * u[2])
+        d15 = min((dist(p15, a[5]), f"{a[0]}:{a[1]}{a[2]}:{a[3]}") for a in prot)
+        d28 = min((dist(p28, a[5]), f"{a[0]}:{a[1]}{a[2]}:{a[3]}") for a in prot)
+        if best is None or d28[0] > best[1][0]:
+            best = (d15, d28)
+    return round(best[0][0], 2), round(best[1][0], 2), f"{best[1][1]}({best[1][0]:.2f}A)"
 
 
 def main():
@@ -242,8 +285,9 @@ def main():
             key=lambda kv: kv[1][2],
         )
 
-        # Nearest protein atom to exit atom across intact homodimer
+        # Nearest protein atom to exit atom across intact homodimer & outward vector clearance at 1.52 / 2.80 A
         near_ex = min((dist(ex_atom[2], a[5]), f"{a[0]}:{a[1]}{a[2]}:{a[3]}") for a in prot)
+        vec_d15, vec_d28, vec_near28 = exit_vector_clearance(ex_atom[2], lig, prot)
 
         # Exposed surface lysines (SC SASA >= 40 A^2) within 30 A of exit atom across BOTH subunits of the homodimer
         lys_by = defaultdict(list)
@@ -366,6 +410,9 @@ def main():
             "ligand_total_sasa_mono_pct": round(tot_pct_mono, 1),
             "partner_delta_total_pct": delta_tot_part,
             "nearest_protein_to_exit": f"{near_ex[1]}({near_ex[0]:.2f}A)",
+            "exit_vec_min_1p52A": vec_d15,
+            "exit_vec_min_2p80A": vec_d28,
+            "exit_vec_nearest_2p80A": vec_near28,
             "n_lys_prim_30A": len(lys_prim),
             "n_lys_part_30A": len(lys_part),
             "top3_prim_lysines": top3_prim,

@@ -27,43 +27,48 @@ FIGURE_CAPTIONS = {
     "figures/Figure1_IDH1_DepMap_and_GEO_Audit.png": (
         "Figure 1. Broad DepMap Three-Lineage Essentiality and Four-Cohort Human IDH1-Mutant Transcriptome Audit. "
         "(A) Broad DepMap CRISPR essentiality rates (geneEffect < −0.5) across CNS/Diffuse Glioma (N = 71), Myeloid/AML "
-        "(N = 32), and Biliary/CCA (N = 35; 1,208 pan-cancer lines total) showing 0.0% acute dependency for neomorphic "
-        "IDH1/IDH2/DNMT3A/TET2 across all three lineages alongside sharp therapeutic splits: AML-restricted BCL2 (28.1% vs. "
-        "0.0% CNS/CCA) and NAMPT (93.8%) versus solid-tumor dominance of BCL2L1 (80.3%/91.4%), GPX4 (81.7% CNS), DNMT1 "
-        "(73.2%/68.6%), and MCL1 (67.6%/51.4%). (B) Empirical log2FC heatmap across N = 80 human IDH1-mutant profiles "
-        "(GSE232312 perioperative glioma biopsy vorasidenib vs. ivosidenib [all single-gene q > 0.05], GSE264723 MGG152 "
-        "R132H glioma, GSE264632 SNU1079 R132C CCA, and GSE146503 primary R132C AML PDX [FPKM]), refuting CellGemma's "
-        "+AURKA/+CENPA/+CDC20 mitotic hallucination while validating GFAP (+3.06**)/SOX10 (+2.24*) glial differentiation, "
-        "cGAS–STING–ISG15–CXCL10 innate immunity, and compensatory solid-tumor MCL1 (+1.18**)/BCL2L1 (+0.72**) escape."
+        "(N = 32), and Biliary Tract (N = 35: 28 IPNB, 6 ICPN, 1 mixed HCC–iCCA; 1,208 pan-cancer lines total) showing "
+        "0.0% acute dependency for neomorphic IDH1/IDH2/DNMT3A/TET2 across all three lineages alongside sharp therapeutic "
+        "splits: AML-restricted BCL2 (28.1% vs. 0.0% CNS/Biliary) and NAMPT (93.8%) versus pan-essential solid-tumor "
+        "dominance of BCL2L1 (80.3%/91.4%), GPX4 (81.7% CNS), DNMT1 (73.2%/68.6%), and MCL1 (67.6%/51.4%). (B) Empirical "
+        "log2FC heatmap across N = 80 human IDH1-mutant profiles (GSE232312 perioperative glioma biopsy† vorasidenib vs. "
+        "ivosidenib [all single-gene q > 0.05], GSE264723 MGG152 R132H glioma, GSE264632 SNU1079 R132C CCA, and GSE146503 "
+        "primary R132C AML PDX [FPKM]), refuting CellGemma's +AURKA/+CENPA/+CDC20 mitotic hallucination while validating "
+        "basal GFAP (+3.06**)/SOX10 (+2.24*) glial differentiation, cGAS–STING–ISG15–CXCL10 innate immunity (including "
+        "supra-IFNγ CXCL10 +6.71** in MGG152 and STING1 +3.44** in SNU1079), and compensatory solid-tumor MCL1/BCL2L1 escape."
     ),
     "figures/Figure2_IDH1_Stratified_FAERS_Forest_Plot.png": (
-        "Figure 2. Indication-Stratified OpenFDA FAERS Active Comparators and Exact Two-Sided Fisher Real-World DDIs. "
+        "Figure 2. Indication-Stratified OpenFDA FAERS Active Comparators, Disjoint Contrasts, and Stratified Real-World DDIs. "
         "(A) Report-level suspect ROR (95% CI, log scale) stratified strictly within Glioma (N = 32,272), AML (N = 144,002), "
         "and CCA (N = 9,546), demonstrating vorasidenib's dominance in glioma Broad DILI (34.2%, ROR 12.31), Transaminases "
-        "(25.1%, ROR 14.06), and Severe Liver Injury (16.7%, ROR 9.50) alongside refutation of unstratified global seizure "
-        "confounding (ROR 8.24 global vs. 1.39 glioma) and ivosidenib's AML/CCA QTc (ROR 5.31/15.50) and fatal Differentiation "
-        "Syndrome (ROR 48.50, 31.0% fatal) liabilities. (B) Exact two-sided Fisher contrasts confirming vorasidenib vs. glioma "
-        "ivosidenib DILI (OR 31.99, p = 8.7e-30), vorasidenib + Any AED vs. No AED DILI (50.9% vs. 29.0%, OR 2.54, p = 2.9e-05), "
-        "non-significant glioma seizure contrast (OR 0.80, p = 0.434), and >5-fold AML QTc/TdP amplification on ivosidenib + "
-        "QTc co-drugs (14.9% vs. 3.2%, OR 5.25, p = 3.4e-08) and azole CYP3A4 inhibitors (12.2% vs. 2.8%, OR 4.76, p = 2.2e-07)."
+        "(25.1%, ROR 14.06), and Severe Liver Injury (16.7%, ROR 9.50; including 34/99 100%-EU/FR/CH HEPATIC CYTOLYSIS codings), "
+        "refutation of global seizure confounding (ROR 8.24 global vs. 1.39 glioma), and ivosidenib's AML/CCA QTc (ROR 5.31/15.50; "
+        "0/77 TdP) and AML Differentiation Syndrome (ROR 48.50; global all-cause death flag 31/100 [31.0%], AML report-level "
+        "28/89 [31.5%]) liabilities. (B) Exact two-sided Fisher contrasts using strictly disjoint glioma arms (vorasidenib vs. "
+        "ivosidenib DILI OR 42.36, p = 1.62e-30; vs. temozolomide OR 11.82, p = 3.64e-91; seizure OR 0.80, p = 0.365 NS), "
+        "vorasidenib + Any AED DILI (OR 2.54, p = 2.90e-05), and strictly AML-stratified ivosidenib DDIs (QTc co-drugs OR 5.25, "
+        "p = 3.35e-08; azole CYP3A4i OR 4.50, p = 1.97e-06; AZA/VEN neutropenia OR 7.23, p = 2.67e-24; DS OR 2.07, p = 0.001)."
     ),
     "figures/Figure3_IDH1_3D_Homodimer_and_PROTAC_Map.png": (
         "Figure 3. 2.05–3.00 Å Mutant IDH1 Homodimer Dual-Subunit Lysine Geometry and RDKit Physicochemical Space. "
         "(A) 160-point Fibonacci Shrake–Rupley side-chain SASA vs. exit-atom distance to lysine NZ amines (≤30 Å cutoff, "
         "loaded exclusively from tracked idh1_pdb_lysines.csv) across intact biological homodimers PDB 6U4J (olutasidenib C3, "
-        "26.2% SASA, 16 Primary + 9 Partner lysines), 8T7O (ivosidenib C18, 96.3% SASA, 23 lysines), and July 2026 covalent "
-        "36UJ (LY3410738 C18, 87.2% SASA, 15 lysines), contrasting with vorasidenib's homodimer-interface entombment in 6VEI "
-        "(C13 0.0% intact dimer vs. 89.4% monomer ablation). (B) RDKit exact TPSA vs. Crippen cLogP contrasting Ro5 passive-BBB "
-        "clinical scaffolds (vorasidenib TPSA 75.6 Å², olutasidenib 90.7 Å² / MPO* 5.02) against six programmatically CCD-verified "
-        "BasN = 0 PROTACs led in compactness by IDH1-PROTAC-3 (Oluta-CRBN; MW 737 Da, cLogP 2.97, TPSA 181 Å², HBD 3)."
+        "26.2% SASA, 16 Primary + 9 Partner lysines, but 2.51–2.78 Å A:ASP279 clash along rigid C3 vector), 8T7O (ivosidenib "
+        "C18, 96.3% SASA, >4.3 Å clearance, 23 lysines), and July 2026 covalent 36UJ (LY3410738 C18, 87.2% SASA, >5.5 Å "
+        "clearance, 15 lysines), contrasting with vorasidenib's homodimer-interface entombment in 6VEI (C13 0.0% intact dimer "
+        "vs. 89.4% monomer ablation). (B) RDKit exact TPSA vs. Crippen cLogP contrasting Ro5 passive-BBB clinical scaffolds "
+        "(vorasidenib TPSA 75.6 Å², olutasidenib 90.7 Å² / MPO* 5.02) against six offline CCD- and CIP-verified BasN = 0 "
+        "PROTACs led in compactness by IDH1-PROTAC-3 (Oluta-CRBN; MW 737.2 Da, TPSA 180.7 Å², intact-BBB limited; Wager MPO* "
+        "saturates above 500 Da / 120 Å²)."
     ),
     "figures/Figure4_IDH1_PROTAC_2D_Structures.png": (
         "Figure 4. RDKit-Validated 2D Chemical Structures of Clinical Mutant-IDH1 Inhibitors and Six Anchored IDH1 PROTACs. "
         "(A) Top row depicts exact RCSB CCD structures for vorasidenib (6VEI 9UO), olutasidenib (6U4J PWV), ivosidenib "
-        "(8T7O IV3), and S280F-active safusidenib (7PJN 7SU). (B) Bottom three rows depict Series 1 dimer-gated vorasidenib "
-        "C13 controls (IDH1-PROTAC-1/2; 0.0% intact-dimer SASA), Series 2 compact intrasubunit olutasidenib C3 leads "
-        "(IDH1-PROTAC-3 CRBN 737 Da and non-IMiD VHL IDH1-PROTAC-4 839 Da), and Series 3 wide-portal ivosidenib C18 "
-        "systemic AML/CCA designs (IDH1-PROTAC-5/6; trans-(2S,3S)-3-oxypyroglutamide, 96.3% intact-dimer SASA)."
+        "(8T7O IV3), and S280F-active safusidenib (7PJN 7SU). (B) Bottom three rows (uniformly scaled bond length) depict "
+        "Series 1 dimer-gated vorasidenib C13 controls (IDH1-PROTAC-1/2; 0.0% intact-dimer SASA), Series 2 compact "
+        "intrasubunit olutasidenib C3 benchmarks (IDH1-PROTAC-3 CRBN 737.2 Da and non-IMiD VHL IDH1-PROTAC-4 839.4 Da; "
+        "A:ASP279 clash/remodeling, intact-BBB limited), and Series 3 wide-portal ivosidenib C18 systemic AML/CCA designs "
+        "(IDH1-PROTAC-5/6; RDKit CIP-verified exact trans-(2S,3S)-3-oxypyroglutamide, 96.3% dimer SASA, >4.3 Å clearance)."
     ),
 }
 
@@ -103,7 +108,7 @@ def inject_figures(html: str) -> str:
         assert n == 1, f"Expected 1 match for {pat}, got {n}"
     marker = "<h3>4.3 Limitations"
     assert marker in html, "Missing Section 4.3 marker for Figure 4 placement"
-    fig4_html = make_figure_html("figures/Figure4_IDH1_PROTAC_2D_Structures.png", 5.80)
+    fig4_html = make_figure_html("figures/Figure4_IDH1_PROTAC_2D_Structures.png", 5.20)
     html = html.replace(marker, fig4_html + "\n" + marker, 1)
     return html
 
@@ -113,6 +118,13 @@ def postprocess_html(html: str) -> str:
     html = re.sub(r"<p>(<strong>Table [34]\.)", r'<p class="table-title table-title-break">\1', html)
     html = re.sub(r"<p>(<strong>Table \d+\.)", r'<p class="table-title">\1', html)
     html = re.sub(r"<p><em>([†\*]|MPO\\?\*)", r'<p class="table-footnote"><em>\1', html)
+    # Remove horizontal rule directly preceding Section 5 so no orphan <hr/> page ever forms before sec-break
+    html = re.sub(
+        r"(?:<hr\s*/?>\s*)?<h2>5\. Data &amp; Code Availability</h2>\s*<p>",
+        '<h2 class="sec-break">5. Data &amp; Code Availability</h2>\n<p class="left-para">',
+        html,
+        count=1,
+    )
 
     idx = [0]
     def repl_tbl(_):
@@ -146,7 +158,7 @@ def postprocess_html(html: str) -> str:
 CSS = """
 @page {
   size: letter;
-  margin: 0.56in 0.56in 0.62in 0.56in;
+  margin: 0.50in 0.54in 0.56in 0.54in;
   @bottom-center {
     content: counter(page);
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
@@ -157,44 +169,50 @@ CSS = """
 * { box-sizing: border-box; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
-  font-size: 8.95pt;
-  line-height: 1.41;
+  font-size: 8.45pt;
+  line-height: 1.345;
   color: #111827;
   margin: 0;
   padding: 0;
 }
 h1 {
-  font-size: 13.3pt;
-  line-height: 1.24;
+  font-size: 13.0pt;
+  line-height: 1.22;
   color: #0f172a;
-  margin: 0 0 8pt 0;
-  padding-bottom: 6pt;
+  margin: 0 0 7pt 0;
+  padding-bottom: 5pt;
   border-bottom: 1.5pt solid #1d4ed8;
 }
 h2 {
-  font-size: 10.9pt;
+  font-size: 10.6pt;
   color: #0f172a;
-  margin: 11pt 0 5pt 0;
-  padding-bottom: 2.5pt;
+  margin: 9.5pt 0 4.5pt 0;
+  padding-bottom: 2pt;
   border-bottom: 0.75pt solid #cbd5e1;
   break-after: avoid;
   page-break-after: avoid;
 }
+h2.sec-break {
+  break-before: page;
+  page-break-before: always;
+  margin-top: 0;
+}
 h3 {
-  font-size: 9.5pt;
+  font-size: 9.3pt;
   color: #1e3a8a;
-  margin: 8.5pt 0 3.5pt 0;
+  margin: 7.5pt 0 3pt 0;
   break-after: avoid;
   page-break-after: avoid;
 }
-p { margin: 0 0 5.8pt 0; text-align: justify; hyphens: auto; }
-p.meta-block { text-align: left; hyphens: none; line-height: 1.44; }
-p.table-title { margin: 8.5pt 0 3pt 0; break-after: avoid; page-break-after: avoid; text-align: left; hyphens: none; }
+p { margin: 0 0 4.8pt 0; text-align: justify; hyphens: auto; }
+p.meta-block { text-align: left; hyphens: none; line-height: 1.40; }
+p.left-para { text-align: left; hyphens: none; }
+p.table-title { margin: 7.5pt 0 2.5pt 0; break-after: avoid; page-break-after: avoid; text-align: left; hyphens: none; }
 p.table-title-break { break-before: page; page-break-before: always; margin-top: 0; }
-p.table-footnote { font-size: 7.25pt; line-height: 1.32; color: #334155; text-align: left; hyphens: none; margin: -5pt 0 8pt 0; }
-hr { border: none; border-top: 0.75pt solid #e2e8f0; margin: 8.5pt 0; }
-ul, ol { margin: 3pt 0 6.5pt 0; padding-left: 16pt; }
-li { margin-bottom: 3pt; text-align: left; }
+p.table-footnote { font-size: 7.0pt; line-height: 1.28; color: #334155; text-align: left; hyphens: none; margin: -4pt 0 7pt 0; break-inside: avoid; page-break-inside: avoid; }
+hr { border: none; border-top: 0.75pt solid #e2e8f0; margin: 7pt 0; }
+ul, ol { margin: 2.5pt 0 5.5pt 0; padding-left: 16pt; }
+li { margin-bottom: 2.2pt; text-align: left; }
 code {
   font-family: "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 7.3pt;
@@ -210,7 +228,7 @@ code.nowrap {
   overflow-wrap: normal;
 }
 span.ci-nowrap { white-space: nowrap; }
-a { color: #1d4ed8; text-decoration: none; }
+a { color: #1d4ed8; text-decoration: none; hyphens: none; white-space: nowrap; }
 table.tbl {
   width: 100%;
   border-collapse: collapse;
@@ -252,8 +270,8 @@ table.tbl-1 th:nth-child(4) { width: 25%; }
 table.tbl-1 th:nth-child(5) { width: 15%; }
 
 /* Table 2: 8 columns (Gene + 7 GEO arms) */
-table.tbl-2 { font-size: 6.15pt; margin-bottom: 6.5pt; }
-table.tbl-2 th, table.tbl-2 td { padding: 1.9pt 2.4pt; }
+table.tbl-2 { font-size: 5.95pt; margin-bottom: 5.5pt; }
+table.tbl-2 th, table.tbl-2 td { padding: 1.55pt 2.1pt; }
 table.tbl-2 th:nth-child(1) { width: 14.6%; }
 table.tbl-2 th:nth-child(n+2) { width: 12.2%; text-align: right; }
 table.tbl-2 td:nth-child(n+2) { text-align: right; }
@@ -294,7 +312,7 @@ figure.pub-fig {
   page-break-inside: avoid;
 }
 figure.pub-fig img { max-width: 100%; height: auto; display: block; margin: 0 auto 4pt auto; }
-figure.pub-fig figcaption { font-size: 7.3pt; line-height: 1.32; color: #334155; text-align: left; hyphens: none; }
+figure.pub-fig figcaption { font-size: 7.25pt; line-height: 1.31; color: #334155; text-align: left; hyphens: none; }
 """
 
 
@@ -312,6 +330,7 @@ def main():
     body = postprocess_html(body)
     TMP_HTML.write_text(
         f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" />'
+        f'<meta name="author" content="Jacob M. Bailey" />'
         f"<title>IDH1 Verified AI Target-Triage Preprint</title><style>{CSS}</style></head>"
         f"<body>{body}</body></html>",
         encoding="utf-8",

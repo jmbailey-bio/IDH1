@@ -256,7 +256,7 @@ def stats_2x2(a, n_drug, n_ae, n_tot):
     se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)
     lo = math.exp(math.log(ror) - 1.96 * se)
     hi = math.exp(math.log(ror) + 1.96 * se)
-    prr = (a / n_drug) / (c / (c + d)) if (n_drug and (c + d) and c) else 0.0
+    prr = (a / n_drug) / (c / (c + d)) if (n_drug and (c + d) and c) else None
     e_val = (n_drug * n_ae) / n_tot if n_tot else 0.0
     ic = math.log2((a + 0.5) / (e_val + 0.5))
     ic025 = ic - 3.3 * (a + 0.5) ** (-0.5) - 2.0 * (a + 0.5) ** (-1.5)
@@ -281,7 +281,7 @@ def run_cohort(cohort_name: str, base_filter: str, drugs_subset=None):
         for ae_name, terms in AE_CLUSTERS.items():
             a = faers_count(f"{full_d} AND ({ae_expr(terms)})") if n_drug else 0
             pct, ror, lo, hi, prr, ic025 = stats_2x2(a, n_drug, ae_totals[ae_name], n_tot)
-            sig = "STRONG" if (a >= 3 and lo is not None and lo > 1.0 and prr >= 2.0 and ic025 > 0) else (
+            sig = "STRONG" if (a >= 3 and lo is not None and lo > 1.0 and prr is not None and prr >= 2.0 and ic025 > 0) else (
                 "SIGNAL" if (a >= 3 and lo is not None and lo > 1.0) else "NONE"
             )
             rstr = f"{ror:.2f} ({lo:.2f}-{hi:.2f})" if ror is not None else "n/a"
@@ -403,6 +403,8 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
                 pts = {(rx.get("reactionmeddrapt") or "").upper() for rx in rec.get("patient", {}).get("reaction", [])}
 
                 dur_days = None
+                end_days = None
+                rec_days = None
                 rec_dt = parse_yyyymmdd(rec.get("receiptdate"))
                 exact_drug_suspect = False
                 ind_texts = []
@@ -418,11 +420,16 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
                             matched_ind_texts.append(ind)
                         if str(dr.get("drugcharacterization") or "") == "1":
                             exact_drug_suspect = True
+                        st = parse_yyyymmdd(dr.get("drugstartdate"))
+                        en_explicit = parse_yyyymmdd(dr.get("drugenddate"))
+                        if st and en_explicit and 0 <= (en_explicit - st).days <= 1825 and end_days is None:
+                            end_days = (en_explicit - st).days
                         if dur_days is None:
-                            st = parse_yyyymmdd(dr.get("drugstartdate"))
-                            en = parse_yyyymmdd(dr.get("drugenddate")) or rec_dt
+                            en = en_explicit or rec_dt
                             if st and en and 0 <= (en - st).days <= 1825:
                                 dur_days = (en - st).days
+                                if en_explicit is None:
+                                    rec_days = dur_days
 
                 ind_blob = " | ".join(ind_texts)
                 m_blob = " | ".join(matched_ind_texts)
@@ -436,6 +443,8 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
                     "hosp": hosp,
                     "lt": lt,
                     "days": dur_days,
+                    "end_days": end_days,
+                    "rec_days": rec_days if end_days is None else None,
                     "exact_suspect": exact_drug_suspect,
                     "country": country,
                     "glioma_entry": any(k in m_blob for k in gli_keys),
@@ -455,9 +464,18 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
     n_hosp = sum(v["hosp"] for v in seen.values())
     n_lt = sum(v["lt"] for v in seen.values())
     days_list = [v["days"] for v in seen.values() if v["days"] is not None]
+    end_list = [v["end_days"] for v in seen.values() if v["end_days"] is not None]
+    rec_list = [v["rec_days"] for v in seen.values() if v["rec_days"] is not None]
     med_d = round(statistics.median(days_list), 1) if days_list else None
+    med_end = round(statistics.median(end_list), 1) if end_list else None
+    med_rec = round(statistics.median(rec_list), 1) if rec_list else None
     iqr_lo = round(statistics.quantiles(days_list, n=4)[0], 1) if len(days_list) >= 4 else None
     iqr_hi = round(statistics.quantiles(days_list, n=4)[2], 1) if len(days_list) >= 4 else None
+
+    aml_rpt_cases = [v for v in seen.values() if v["aml_report"]]
+    aml_ent_cases = [v for v in seen.values() if v["aml_entry"]]
+    gli_rpt_cases = [v for v in seen.values() if v["glioma_report"]]
+    cca_rpt_cases = [v for v in seen.values() if v["cca_report"]]
 
     pt_counts = Counter()
     for v in seen.values():
@@ -473,29 +491,52 @@ def audit_case_level(drug_name: str, drug_q: str, ae_name: str, max_pages: int =
         "sampled_unique_ids": n_uniq,
         "exact_drug_suspect_n": n_exact_susp,
         "glioma_entry_n": sum(v["glioma_entry"] for v in seen.values()),
-        "glioma_report_n": sum(v["glioma_report"] for v in seen.values()),
-        "aml_entry_n": sum(v["aml_entry"] for v in seen.values()),
-        "aml_report_n": sum(v["aml_report"] for v in seen.values()),
+        "glioma_report_n": len(gli_rpt_cases),
+        "aml_entry_n": len(aml_ent_cases),
+        "aml_report_n": len(aml_rpt_cases),
         "cca_entry_n": sum(v["cca_entry"] for v in seen.values()),
-        "cca_report_n": sum(v["cca_report"] for v in seen.values()),
+        "cca_report_n": len(cca_rpt_cases),
         "fatal_n": n_death,
         "fatal_pct": round(100.0 * n_death / n_uniq, 1) if n_uniq else 0.0,
+        "aml_report_fatal_n": sum(v["death"] for v in aml_rpt_cases),
+        "aml_report_fatal_pct": round(100.0 * sum(v["death"] for v in aml_rpt_cases) / len(aml_rpt_cases), 1) if aml_rpt_cases else 0.0,
+        "aml_entry_fatal_n": sum(v["death"] for v in aml_ent_cases),
+        "aml_entry_fatal_pct": round(100.0 * sum(v["death"] for v in aml_ent_cases) / len(aml_ent_cases), 1) if aml_ent_cases else 0.0,
+        "glioma_report_fatal_n": sum(v["death"] for v in gli_rpt_cases),
+        "cca_report_fatal_n": sum(v["death"] for v in cca_rpt_cases),
         "hosp_n": n_hosp,
         "hosp_pct": round(100.0 * n_hosp / n_uniq, 1) if n_uniq else 0.0,
         "lifethreat_n": n_lt,
         "lifethreat_pct": round(100.0 * n_lt / n_uniq, 1) if n_uniq else 0.0,
         "duration_n": len(days_list),
+        "missing_date_pct": round(100.0 * (n_uniq - len(days_list)) / n_uniq, 1) if n_uniq else 0.0,
         "median_start_to_stop_or_receipt_days": med_d,
         "iqr_days": f"{iqr_lo}-{iqr_hi}" if iqr_lo is not None else "",
+        "enddate_duration_n": len(end_list),
+        "median_start_to_end_days": med_end,
+        "receipt_fallback_n": len(rec_list),
+        "median_start_to_receipt_fallback_days": med_rec,
         "top_countries": countries,
         "pt_counts": dict(pt_counts.most_common(8)),
     }
+    if drug_name == "vorasidenib" and ae_name == "Severe_Liver_Injury":
+        hc = [v for v in seen.values() if "HEPATIC CYTOLYSIS" in v["pts"]]
+        non_hc_pts = set(SEVERE_LIVER_PTS) - {"HEPATIC CYTOLYSIS"}
+        excl_hc = [v for v in seen.values() if set(v["pts"]) & non_hc_pts]
+        summary["hepatic_cytolysis_n"] = len(hc)
+        summary["hepatic_cytolysis_countries"] = dict(Counter(v["country"] for v in hc))
+        summary["excl_hepatic_cytolysis_global_n"] = len(excl_hc)
+        summary["excl_hepatic_cytolysis_glioma_n"] = sum(v["glioma_report"] for v in excl_hc)
+        summary["excl_hepatic_cytolysis_hosp_n"] = sum(v["hosp"] for v in excl_hc)
+        summary["excl_hepatic_cytolysis_lt_n"] = sum(v["lt"] for v in excl_hc)
+        summary["excl_hepatic_cytolysis_fatal_n"] = sum(v["death"] for v in excl_hc)
+
     print(
         f"  CASE {drug_name:12s} | {ae_name:25s} | uniq={n_uniq:4d}/{total_reported:4d} (exact_susp={n_exact_susp}) | "
         f"entry(G/A/C)={summary['glioma_entry_n']}/{summary['aml_entry_n']}/{summary['cca_entry_n']} "
         f"rpt={summary['glioma_report_n']}/{summary['aml_report_n']}/{summary['cca_report_n']} | "
-        f"fatal={n_death} ({summary['fatal_pct']}%) hosp={n_hosp} ({summary['hosp_pct']}%) | "
-        f"med_dur={med_d}d (n={len(days_list)}/{n_uniq})"
+        f"fatal={n_death} ({summary['fatal_pct']}%; AML_rpt={summary['aml_report_fatal_n']}/{len(aml_rpt_cases)}) hosp={n_hosp} ({summary['hosp_pct']}%) | "
+        f"med_dur={med_d}d (end={med_end}d n={len(end_list)}; rec={med_rec}d n={len(rec_list)}; miss={summary['missing_date_pct']}%)"
     )
     if pt_counts:
         print(f"       top PTs: {dict(pt_counts.most_common(6))}")
@@ -516,7 +557,9 @@ def fetch_fda_labels():
         boxed = "\n".join(rec.get("boxed_warning") or [])
         sec2 = "\n".join(rec.get("dosage_and_administration") or [])
         sec5 = "\n".join(rec.get("warnings_and_cautions") or rec.get("warnings") or [])
+        sec6 = "\n".join(rec.get("adverse_reactions") or [])
         sec7 = "\n".join(rec.get("drug_interactions") or [])
+        sec8 = "\n".join(rec.get("use_in_specific_populations") or [])
         full_blob = "\n".join(
             "\n".join(v) for v in rec.values() if isinstance(v, list) and all(isinstance(x, str) for x in v)
         )
@@ -536,6 +579,8 @@ def fetch_fda_labels():
             "full_text_len": len(full_blob),
             "hepatotoxicity_sec5_hits": cp(sec5, r"hepatotox|hepatic failure|hepatic necrosis|autoimmune hepatitis|transaminase"),
             "hepatotoxicity_full_hits": cp(full_blob, r"hepatotox|hepatic failure|hepatic necrosis|autoimmune hepatitis"),
+            "sec6_ast_alt_bili_hits": cp(sec6, r"aspartate aminotransferase|alanine aminotransferase|\bAST\b|\bALT\b|bilirubin|hyperbilirubinemia"),
+            "sec8_hepatic_impairment_hits": cp(sec8, r"hepatic impairment|child-pugh"),
             "qtc_sec5_hits": cp(sec5, r"\bQTc\b|QT interval|torsade"),
             "qtc_full_hits": cp(full_blob, r"\bQTc\b|QT interval|torsade"),
             "diff_syn_sec5_hits": cp(sec5, r"differentiation syndrome"),
@@ -553,7 +598,7 @@ def fetch_fda_labels():
         labels[brand] = audit
         print(
             f"  LABEL {brand:9s} | eff={audit['effective_time']} | boxed={audit['has_boxed_warning']} | full={audit['full_text_len']}ch | "
-            f"hep(s5/all)={audit['hepatotoxicity_sec5_hits']}/{audit['hepatotoxicity_full_hits']} | "
+            f"hep(s5/all)={audit['hepatotoxicity_sec5_hits']}/{audit['hepatotoxicity_full_hits']} s6Lab={audit['sec6_ast_alt_bili_hits']} s8Hep={audit['sec8_hepatic_impairment_hits']} | "
             f"QTc(s5/all)={audit['qtc_sec5_hits']}/{audit['qtc_full_hits']} | DS(s5)={audit['diff_syn_sec5_hits']} | "
             f"GBS(s5)={audit['gbs_sec5_hits']} | CYP1A2(s7)={audit['cyp1a2_sec7_hits']} CYP3A(s7)={audit['cyp3a4_sec7_hits']} "
             f"tobacco(s7)={audit['smoking_tobacco_sec7_hits']} | seizure(all)={audit['seizure_full_hits']}"
@@ -572,13 +617,20 @@ def main():
     cca_drugs = [x for x in DRUGS if x[0] in ("ivosidenib", "olutasidenib", "vorasidenib")]
     all_rows.extend(run_cohort("CCA_Only", CCA_IND, cca_drugs))
 
-    # 2. Exact Two-Sided Fisher Real-World DDIs & Head-to-Head Intra-Class Contrasts
-    print("\n=== REAL-WORLD DDI & INTRA-CLASS FISHER EXACT TESTS ===")
+    # Log cross-indication overlaps for denominator transparency
+    ov_aml_gli = faers_count(f"({AML_IND}) AND ({GLIOMA_IND})")
+    ov_aml_cca = faers_count(f"({AML_IND}) AND ({CCA_IND})")
+    ov_gli_cca = faers_count(f"({GLIOMA_IND}) AND ({CCA_IND})")
+    print(f"\n=== CROSS-INDICATION OVERLAPS: AML&Glioma={ov_aml_gli}, AML&CCA={ov_aml_cca}, Glioma&CCA={ov_gli_cca} ===")
+
+    # 2. Exact Two-Sided Fisher Real-World DDIs & Strictly Disjoint Head-to-Head Intra-Class Contrasts
+    print("\n=== REAL-WORLD DDI & DISJOINT INTRA-CLASS FISHER EXACT TESTS ===")
     dmap = dict(DRUGS)
-    idh1_any = f'({dmap["vorasidenib"]} OR {dmap["ivosidenib"]} OR {dmap["olutasidenib"]})'
 
     ddi_specs = [
         # (a) Vorasidenib + AEDs (Global Any-Role AND Strictly Glioma-Stratified)
+        # Note: Pooled-IDH1i EIAED/VPA vs NonInd_AED is intentionally excluded due to Simpson's paradox
+        # mixing drug identity (older low-DILI ivosidenib/olutasidenib vs newer high-DILI vorasidenib) with AED era.
         ("RealWorld_AnyRole", "Vorasidenib+EIAED/VPA", "Vorasidenib+NonInd_AED", "Broad_Hepatotoxicity_DILI",
          f"{dmap['vorasidenib']} AND ({EIAED_HEPATOTOX_Q})",
          f"{dmap['vorasidenib']} AND ({NON_IND_AED_Q}) AND NOT ({EIAED_HEPATOTOX_Q})"),
@@ -609,14 +661,6 @@ def main():
          f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND ({ANY_AED_Q})",
          f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND NOT ({ANY_AED_Q})"),
 
-        # Pooled IDH1i + EIAED/VPA vs Non-Inducing AEDs
-        ("RealWorld_AnyRole", "IDH1i+EIAED/VPA", "IDH1i+NonInd_AED", "Broad_Hepatotoxicity_DILI",
-         f"{idh1_any} AND ({EIAED_HEPATOTOX_Q})",
-         f"{idh1_any} AND ({NON_IND_AED_Q}) AND NOT ({EIAED_HEPATOTOX_Q})"),
-        ("RealWorld_AnyRole", "IDH1i+EIAED/VPA", "IDH1i+NonInd_AED", "Seizure_Epilepsy",
-         f"{idh1_any} AND ({EIAED_HEPATOTOX_Q})",
-         f"{idh1_any} AND ({NON_IND_AED_Q}) AND NOT ({EIAED_HEPATOTOX_Q})"),
-
         # (b) Vorasidenib + CYP1A2 inhibitors/inducers & Acetaminophen / Dexamethasone -> Hepatotoxicity
         ("RealWorld_AnyRole", "Vorasidenib+CYP1A2_Inh", "Vorasidenib_No_CYP1A2_Inh", "Broad_Hepatotoxicity_DILI",
          f"{dmap['vorasidenib']} AND ({CYP1A2_INH_Q})",
@@ -631,72 +675,75 @@ def main():
          f"{dmap['vorasidenib']} AND ({DEXAMETHASONE_Q})",
          f"{dmap['vorasidenib']} AND NOT ({DEXAMETHASONE_Q})"),
 
-        # (c) Ivosidenib + Azole CYP3A4 inhibitors & QTc-prolonging co-meds -> QTc_TdP & Hepatotoxicity & Diff_Syndrome
+        # (c) Ivosidenib + Azole CYP3A4i, QTc Co-Drugs & AZA/VEN — STRICTLY AML-Stratified (plus Global QTc sensitivity)
+        ("AML_AnyRole", "Ivosidenib+Azole_CYP3A4i", "Ivosidenib_No_Azole", "QTc_TdP",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND ({AZOLE_CYP3A_Q})",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND NOT ({AZOLE_CYP3A_Q})"),
+        ("AML_AnyRole", "Ivosidenib+QTc_CoDrug", "Ivosidenib_No_QTc_CoDrug", "QTc_TdP",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND ({QTC_CODRUG_Q})",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND NOT ({QTC_CODRUG_Q})"),
         ("RealWorld_AnyRole", "Ivosidenib+Azole_CYP3A4i", "Ivosidenib_No_Azole", "QTc_TdP",
          f"{dmap['ivosidenib']} AND ({AZOLE_CYP3A_Q})",
          f"{dmap['ivosidenib']} AND NOT ({AZOLE_CYP3A_Q})"),
         ("RealWorld_AnyRole", "Ivosidenib+QTc_CoDrug", "Ivosidenib_No_QTc_CoDrug", "QTc_TdP",
          f"{dmap['ivosidenib']} AND ({QTC_CODRUG_Q})",
          f"{dmap['ivosidenib']} AND NOT ({QTC_CODRUG_Q})"),
-        ("AML_AnyRole", "Ivosidenib+QTc_CoDrug", "Ivosidenib_No_QTc_CoDrug", "QTc_TdP",
-         f"({AML_IND}) AND {dmap['ivosidenib']} AND ({QTC_CODRUG_Q})",
-         f"({AML_IND}) AND {dmap['ivosidenib']} AND NOT ({QTC_CODRUG_Q})"),
         ("RealWorld_AnyRole", "Ivosidenib+Azole_CYP3A4i", "Ivosidenib_No_Azole", "Broad_Hepatotoxicity_DILI",
          f"{dmap['ivosidenib']} AND ({AZOLE_CYP3A_Q})",
          f"{dmap['ivosidenib']} AND NOT ({AZOLE_CYP3A_Q})"),
-        ("RealWorld_AnyRole", "Ivosidenib+AZA/VEN", "Ivosidenib_No_AZA/VEN", "Neutropenia_FN",
-         f"{dmap['ivosidenib']} AND ({AML_COMBO_Q})",
-         f"{dmap['ivosidenib']} AND NOT ({AML_COMBO_Q})"),
-        ("RealWorld_AnyRole", "Ivosidenib+AZA/VEN", "Ivosidenib_No_AZA/VEN", "Diff_Syndrome",
-         f"{dmap['ivosidenib']} AND ({AML_COMBO_Q})",
-         f"{dmap['ivosidenib']} AND NOT ({AML_COMBO_Q})"),
+        ("AML_AnyRole", "Ivosidenib+AZA/VEN", "Ivosidenib_No_AZA/VEN", "Neutropenia_FN",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND ({AML_COMBO_Q})",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND NOT ({AML_COMBO_Q})"),
+        ("AML_AnyRole", "Ivosidenib+AZA/VEN", "Ivosidenib_No_AZA/VEN", "Diff_Syndrome",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND ({AML_COMBO_Q})",
+         f"({AML_IND}) AND {dmap['ivosidenib']} AND NOT ({AML_COMBO_Q})"),
 
-        # (d) Direct Head-to-Head Intra-Class IDH1i Contrasts (Report-level Suspect)
+        # (d) Strictly Mutually Exclusive (Disjoint) Head-to-Head Intra-Class Contrasts (Report-level Suspect; dual-drug reports excluded)
         ("HeadToHead_Global", "Vorasidenib", "Ivosidenib", "Broad_Hepatotoxicity_DILI",
-         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Global", "Vorasidenib", "Ivosidenib", "Severe_Liver_Injury",
-         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Global", "Vorasidenib", "Ivosidenib", "Transaminase_Elevation",
-         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Global", "Vorasidenib", "Ivosidenib", "Seizure_Epilepsy",
-         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Global", "Ivosidenib", "Vorasidenib", "QTc_TdP",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})",
+         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})"),
         ("HeadToHead_Global", "Ivosidenib", "Olutasidenib", "QTc_TdP",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['olutasidenib']})",
+         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})"),
         ("HeadToHead_Global", "Vorasidenib", "Olutasidenib", "Broad_Hepatotoxicity_DILI",
-         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['olutasidenib']})",
+         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Global", "Olutasidenib", "Ivosidenib", "Broad_Hepatotoxicity_DILI",
-         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['olutasidenib']})"),
         ("HeadToHead_Global", "Olutasidenib", "Ivosidenib", "Severe_Liver_Injury",
-         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['olutasidenib']})"),
         ("HeadToHead_Global", "Ivosidenib", "Olutasidenib", "Diff_Syndrome",
-         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1",
-         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1"),
+         f"{dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['olutasidenib']})",
+         f"{dmap['olutasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})"),
         ("HeadToHead_Glioma", "Vorasidenib_Glioma", "Ivosidenib_Glioma", "Broad_Hepatotoxicity_DILI",
-         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"({GLIOMA_IND}) AND {dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"({GLIOMA_IND}) AND {dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Glioma", "Vorasidenib_Glioma", "Ivosidenib_Glioma", "Seizure_Epilepsy",
-         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"({GLIOMA_IND}) AND {dmap['ivosidenib']} AND patient.drug.drugcharacterization:1"),
+         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['ivosidenib']})",
+         f"({GLIOMA_IND}) AND {dmap['ivosidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Glioma", "Vorasidenib_Glioma", "Temozolomide_Glioma", "Broad_Hepatotoxicity_DILI",
-         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"({GLIOMA_IND}) AND {dmap['temozolomide']} AND patient.drug.drugcharacterization:1"),
+         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['temozolomide']})",
+         f"({GLIOMA_IND}) AND {dmap['temozolomide']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Glioma", "Vorasidenib_Glioma", "Temozolomide_Glioma", "Seizure_Epilepsy",
-         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"({GLIOMA_IND}) AND {dmap['temozolomide']} AND patient.drug.drugcharacterization:1"),
+         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['temozolomide']})",
+         f"({GLIOMA_IND}) AND {dmap['temozolomide']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
         ("HeadToHead_Glioma", "Vorasidenib_Glioma", "Temozolomide_Glioma", "Neutropenia_FN",
-         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1",
-         f"({GLIOMA_IND}) AND {dmap['temozolomide']} AND patient.drug.drugcharacterization:1"),
+         f"({GLIOMA_IND}) AND {dmap['vorasidenib']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['temozolomide']})",
+         f"({GLIOMA_IND}) AND {dmap['temozolomide']} AND patient.drug.drugcharacterization:1 AND NOT ({dmap['vorasidenib']})"),
     ]
 
     for coh_lbl, lbl, clbl, ae, q1, q2 in ddi_specs:
